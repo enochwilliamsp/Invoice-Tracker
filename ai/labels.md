@@ -15,7 +15,8 @@ The table is in priority order, which is used by the tie-break rule below.
 | 5 | `payment_method_issue` | Card or portal isn't working | Offer another way to pay |
 | 6 | `cash_flow` | Client lacks the money or has paused spending | Agree a date or payment plan |
 | 7 | `payment_promised` | Payment is sent, scheduled or promised | Check it arrives |
-| 8 | `unclear` | No specific reason given | Ask what's holding it up |
+| 8 | `wrong_contact` | This person doesn't handle payment | Contact the right person |
+| 9 | `unclear` | No specific reason given | Ask what's holding it up |
 
 ## 2. Easily confused replies
 
@@ -27,6 +28,7 @@ The table is in priority order, which is used by the tie-break rule below.
 | "We need your tax form." | `missing_paperwork` | `approval_delay` |
 | "Cash is tight, can I pay Friday?" | `cash_flow` | `payment_promised` |
 | "Our approver is away." | `approval_delay` | `unclear` |
+| "I don't handle payments, email Ama in accounts." | `wrong_contact` | `unclear` |
 
 ## 3. Tie-break rule
 
@@ -50,7 +52,7 @@ Reply: "Our bookkeeper needs your tax form before we can add you to the payment 
 
 | Field | What goes in it |
 |---|---|
-| `blocker` | One of the 8 labels above |
+| `blocker` | One of the 9 labels above |
 | `contact_person` | A person or role the client mentions |
 | `document_needed` | A document or reference the client asks for |
 | `promised_date` | A date given for payment or follow-up, as written (e.g. "next Friday") |
@@ -98,6 +100,10 @@ Use only what the reply says. If a detail isn't mentioned, return `""`.
 - The check is in the mail; it should reach you early next week.
 - I've been out sick and haven't been able to deal with the invoices. I'll take care of it when I'm back.
 - This went straight to my junk folder—just found it now. I'll get it paid ASAP.
+
+### `wrong_contact`
+- I don't handle payments, please email Ama in accounts.
+- Kofi has left the company. Send this to our finance team instead.
 
 ### `unclear`
 - I'm still checking on it and will get back to you.
