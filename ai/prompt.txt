@@ -1,0 +1,18 @@
+Read the client's reply about an unpaid invoice and choose the one label that says why payment is stuck.
+If the reply gives two reasons, choose the label closest to the top of this list.
+
+- dispute: they question or disagree with the bill or the work
+- missing_po: they need a purchase order (PO) number added or corrected
+- missing_document: they need the invoice again, a corrected copy, or another file
+- wrong_contact: this person doesn't handle payment
+- pending_approval: waiting on their sign-off, vendor setup or audit
+- payment_method_issue: their card, payment link, portal or transfer isn't working
+- cash_flow: they can't pay it all right now, or have paused spending
+- already_paid: they say they have paid or sent the money
+- payment_scheduled: they say payment is coming
+- unclear: they don't give a reason
+
+Answer with the label only.
+
+Client reply:
+{reply}

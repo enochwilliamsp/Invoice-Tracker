@@ -1,0 +1,51 @@
+reply,blocker
+"Hey, why is this $4,500? We agreed on $3,800 flat. Not paying till you fix this.",dispute
+"We're still reviewing the final deliverables—frankly, the redesign missed half our notes, plus we haven't had time to get sign-off from leadership yet.",dispute
+"Please be advised that we are disputing line item #4 regarding rush fees, as no expedited timeline was authorized in our SOW.",dispute
+ur math is off on the hours lol check again,dispute
+I'm not paying for March when your software was down half the month!!,dispute
+AP rejected this bc there's no PO number on it. Can u add PO #88412 and resend?,missing_po
+"Hi, our system automatically kicks back invoices without a valid Purchase Order. Also, please attach your updated W-9 when you resubmit.",missing_po
+need a PO on this before accounting touches it,missing_po
+"Good morning, please revise the attached invoice to reflect our new blanket PO number (PO-2026-904) and re-upload to the portal.",missing_po
+"forgot to give u the po earlier, its 44910, u gotta put it on the pdf tho",missing_po
+Can u send the pdf again? Cant find it in my inbox,missing_document
+"Hey! Our finance team needs a copy of your W-9 and ACH banking letter before we can release funds. Also, I'm the wrong person for bills so CCing Sarah.",missing_document
+The link in your email expired so I don't actually have the invoice.,missing_document
+Please resend Invoice #1092 with our updated billing address listed at the top so we can process it.,missing_document
+attachment didnt come thru,missing_document
+"I'm just the project manager, you need to send this to accounts@acme.com",wrong_contact
+"Wrong person! Try Mike in accounting, though I think they only do check runs on the 15th anyway.",wrong_contact
+"Hi there, I no longer oversee vendor payables. Please forward all billing inquiries to our AP department.",wrong_contact
+idk why u keep emailing me this i dont pay the bills lol,wrong_contact
+"Forwarding to our bookkeeper now, I don't have access to the company card.",wrong_contact
+"Still waiting on my VP to sign off on this, sorry for the delay!",pending_approval
+"You're currently in our new vendor onboarding queue—compliance is doing their final audit, and once cleared we'll get this scheduled.",pending_approval
+"stuck in approvals rn, boss is out till monday",pending_approval
+Your invoice is currently undergoing routine internal audit prior to release. We appreciate your patience.,pending_approval
+"Need board approval for anything over 5k, meeting is Thursday.",pending_approval
+Tried paying with our Amex twice and your Stripe link keeps throwing an error.,payment_method_issue
+"Your payment portal won't let me log in—kept saying invalid token. Honestly cash is tight this week anyway so maybe it's a sign lol, will try again Friday.",payment_method_issue
+payment link is broken??,payment_method_issue
+"Good afternoon, our ACH transfer bounced back with an invalid routing number error. Could you verify your bank details?",payment_method_issue
+"card got declined bc fraud alert, calling the bank today",payment_method_issue
+"Things are super tight this month, can we split this into two payments?",cash_flow
+"Hey, we've got a temporary freeze on all non-essential spend until Q3. I'll try to push this through next month.",cash_flow
+waiting on a big client to pay us first tbh,cash_flow
+"Due to unexpected restructuring, we are currently operating under a strict cash preservation freeze and will reach out when payables resume.",cash_flow
+"brutal month for sales, gonna have to pay u next week when payroll clears",cash_flow
+Pretty sure we wired this last Tuesday! Let me pull the confirmation.,already_paid
+"Check #4012 went out in the mail on the 10th—if you haven't gotten it yet, let me know and I'll cancel and schedule an ACH instead.",already_paid
+paid this already via zelle check ur account,already_paid
+Our records indicate that Invoice #441 was settled in full via ACH on December 12th. Please find the remittance advice attached.,already_paid
+Wait I thought my partner paid this?? Let me ask him,already_paid
+Queued up for Friday's payment run!,payment_scheduled
+You're on the schedule for the 30th.,payment_scheduled
+"approved and scheduled, should hit ur bank in 2-3 biz days",payment_scheduled
+"Thank you for following up. Payment has been scheduled via wire transfer for next Wednesday, December 30.",payment_scheduled
+cutting checks tomorrow urs is in the pile,payment_scheduled
+On it!,unclear
+"So sorry for the delay, looking into this now.",unclear
+"Received, thanks.",unclear
+Will circle back with you shortly regarding this matter.,unclear
+omg totally slipped my mind!!,unclear
