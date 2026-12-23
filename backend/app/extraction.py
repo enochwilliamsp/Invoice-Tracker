@@ -14,6 +14,9 @@ _MONTH = r"(" + "|".join(sorted(MONTHS, key=len, reverse=True)) + r")\.?"
 _EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 
 DOCUMENTS = {
+    "corrected invoice": r"\bre-?issue\b|\b(corrected|revised|updated|amended) (copy|invoice|version)\b|\b(old|wrong|previous) (company|business|entity) name\b"
+                         r"|\btax (listed|shown|itemi[sz]ed|broken out)\b",
+    "tax form": r"\btax form\b",
     "W-9 form": r"\bw-?9\b",
     "tax invoice": r"\btax invoice\b",
     "timesheet": r"\btime ?sheets?\b",
@@ -79,6 +82,10 @@ def extract_details(text: str, today: date) -> Details:
 
     if m := re.search(r"\b(?:PO|P\.O\.|purchase order)\s*(?:number|no\.?|#)?\s*(?:is|:|#)?\s*#?\s*([A-Z]{0,5}-?\d[\w-]*)", text, re.I):
         details.po_number = m[1]
+
+    details.po_is_wrong = bool(re.search(
+        r"\b(wrong|incorrect|old|outdated)\s+(PO|purchase order)\b"
+        r"|\b(PO|purchase order)\b[^.?!\n]{0,30}\b(is|was|looks|seems) (wrong|incorrect|outdated|not right)\b", text, re.I))
 
     if m := re.search(_EMAIL, text):
         details.contact_email = m[0]

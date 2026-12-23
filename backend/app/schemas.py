@@ -9,24 +9,27 @@ EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 class Blocker(StrEnum):
+    """In priority order, from ai/labels.md. If a reply gives two reasons, the one listed first wins."""
+    DISPUTE = "dispute"
     MISSING_PO = "missing_po"
     MISSING_DOCUMENT = "missing_document"
     WRONG_CONTACT = "wrong_contact"
     PENDING_APPROVAL = "pending_approval"
-    DISPUTE = "dispute"
+    PAYMENT_METHOD_ISSUE = "payment_method_issue"
     CASH_FLOW = "cash_flow"
-    PAYMENT_SCHEDULED = "payment_scheduled"
     ALREADY_PAID = "already_paid"
+    PAYMENT_SCHEDULED = "payment_scheduled"
     UNCLEAR = "unclear"
 
 
 BLOCKER_INFO: dict[Blocker, tuple[str, str]] = {
-    Blocker.MISSING_PO: ("Missing PO", "Client needs a purchase order number on the invoice."),
-    Blocker.MISSING_DOCUMENT: ("Missing document", "Client never got the invoice, or needs a tax form, receipt or other file."),
+    Blocker.MISSING_PO: ("Missing PO", "Client needs a purchase order number added or corrected."),
+    Blocker.MISSING_DOCUMENT: ("Missing document", "Client needs the invoice again, a corrected copy, or another file."),
     Blocker.WRONG_CONTACT: ("Wrong contact", "The invoice went to someone who does not handle payment."),
-    Blocker.PENDING_APPROVAL: ("Pending approval", "The invoice is waiting for internal sign-off."),
+    Blocker.PENDING_APPROVAL: ("Pending approval", "The invoice is waiting for sign-off, vendor setup or an audit."),
     Blocker.DISPUTE: ("Dispute", "Client disagrees with the amount, the work or the terms."),
-    Blocker.CASH_FLOW: ("Cash flow", "Client cannot pay in full right now."),
+    Blocker.PAYMENT_METHOD_ISSUE: ("Payment method issue", "Client's card, payment link or portal is not working."),
+    Blocker.CASH_FLOW: ("Cash flow", "Client cannot pay in full right now, or has paused spending."),
     Blocker.PAYMENT_SCHEDULED: ("Payment scheduled", "Client says payment is coming, often with a date."),
     Blocker.ALREADY_PAID: ("Already paid", "Client says payment was already sent."),
     Blocker.UNCLEAR: ("Unclear", "The reply does not say why payment is stuck."),
@@ -40,6 +43,7 @@ class Details(BaseModel):
     """Facts pulled out of a client reply. Anything not found is null or empty."""
     promised_date: date | None = None
     po_number: str | None = None
+    po_is_wrong: bool = Field(default=False, description="The client says the PO number on the invoice is wrong")
     contact_name: str | None = None
     contact_email: str | None = None
     disputed_amount: float | None = None

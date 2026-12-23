@@ -51,7 +51,10 @@ From `decision`, show `action_label`, `explanation`, `recipient`, `tone`, `follo
 
 The model must return one of these labels:
 
-`missing_po`, `missing_document`, `wrong_contact`, `pending_approval`, `dispute`, `cash_flow`, `payment_scheduled`, `already_paid`, `unclear`
+`dispute`, `missing_po`, `missing_document`, `wrong_contact`, `pending_approval`, `payment_method_issue`, `cash_flow`, `already_paid`, `payment_scheduled`, `unclear`
+
+They are in the priority order from `ai/labels.md`. If a reply gives two reasons, the first one in this list wins. The keyword rules follow the same order.
+If that file changes, update `Blocker` in `app/schemas.py` to match.
 
 Connect it with environment variables, in one of two ways:
 
@@ -68,8 +71,8 @@ The keyword rules are a safety net, not a strong classifier. When they miss, the
 | Rule | When | Next step | Wait |
 | --- | --- | --- | --- |
 | PO-1 | Client gave a PO number | Reissue the invoice with it | 5 days |
-| PO-2 | PO needed and on file | Resend quoting it | 5 days |
-| PO-3 | PO needed, none on file | Ask for it | 3 days |
+| PO-2 | PO needed and on file, and the client did not say it is wrong | Resend quoting it | 5 days |
+| PO-3 | PO needed, and none on file or the one on file is wrong | Ask for it | 3 days |
 | DOC-1 | Document missing | Send it | 3 days |
 | CON-1 | Client gave a new contact | Send to them, after review | 4 days |
 | CON-2 | Wrong contact, accounts payable on file | Send to accounts payable | 4 days |
@@ -77,6 +80,7 @@ The keyword rules are a safety net, not a strong classifier. When they miss, the
 | APP-1 | Waiting for approval | Ask for a date | 5 days |
 | APP-2 | Same, 45+ days overdue or 3+ reminders | Escalate, firm tone | 3 days |
 | DIS-1 | Dispute | Pause reminders and resolve, after review | 2 days |
+| METH-1 | Card, payment link or portal not working | Offer another way to pay | 3 days |
 | CASH-1 | Cannot pay, $5,000 or more | Offer 3 payments, after review | 4 days |
 | CASH-2 | Cannot pay, under $5,000 | Offer 2 payments, after review | 4 days |
 | PAY-1 | Payment date promised | Confirm and wait | 2 days after that date |

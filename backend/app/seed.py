@@ -40,6 +40,7 @@ SAMPLE_REPLIES = [
     ("INV-1040", "Wrong contact", "I don't handle invoices any more. Please contact Victor Osei at victor.osei@greenleaf.example and he'll sort it out."),
     ("INV-1036", "Dispute", "We were surprised by this. The total is higher than the $8,200 we agreed in the proposal, so we're not going to approve it as it stands."),
     ("INV-1044", "Missing document", "Hi! I never received the invoice, and finance will also need a W-9 from you before they can set you up."),
+    ("INV-1046", "Payment method issue", "I tried to pay this online but my card was declined, and now the payment link won't load at all."),
     ("INV-1046", "Already paid", "We already paid this last week by bank transfer, reference CKB-55012. Can you check your side?"),
     ("INV-1041", "Unclear", "Got it, thanks. Will get back to you."),
 ]

@@ -35,6 +35,8 @@ def found(blocker, confidence=0.9, **details):
     ({}, found("pending_approval"), "APP-1", "primary", "neutral"),
     ({"days_overdue": 45}, found("pending_approval"), "APP-2", "escalation", "firm"),
     ({}, found("dispute"), "DIS-1", "primary", "neutral"),
+    ({"po_number": "55"}, found("missing_po", po_is_wrong=True), "PO-3", "primary", "friendly"),
+    ({}, found("payment_method_issue"), "METH-1", "primary", "friendly"),
     ({"amount": 5000}, found("cash_flow"), "CASH-1", "primary", "empathetic"),
     ({"amount": 4999.99}, found("cash_flow"), "CASH-2", "primary", "empathetic"),
     ({}, found("payment_scheduled", promised_date="2027-01-05"), "PAY-1", "primary", "friendly"),

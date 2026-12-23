@@ -53,13 +53,15 @@ def _missing_po(inv: InvoiceFacts, d: Details, today: date) -> _Step:
     if d.po_number:
         return _Step("PO-1", "reissue_with_po", "Reissue the invoice with the PO number",
                      f"The client gave PO {d.po_number}, so the invoice can be corrected now.", billing, "friendly", 5,
+                     review=[f"The client says the PO on the invoice is wrong. Check that {d.po_number} is the new number."]
+                     if d.po_is_wrong else [],
                      prep=[f"Add PO {d.po_number} to the invoice and attach the new copy."])
-    if inv.po_number:
+    if inv.po_number and not d.po_is_wrong:
         return _Step("PO-2", "resend_with_po", "Resend the invoice quoting the PO on file",
                      f"We already hold PO {inv.po_number} for this job.", billing, "friendly", 5,
                      prep=[f"Attach a copy of the invoice that shows PO {inv.po_number}."])
     return _Step("PO-3", "request_po", "Ask the client for a PO number",
-                 "The client needs a PO and we have none on file.", inv.primary, "friendly", 3)
+                 "The client needs a PO number and we do not have the right one.", inv.primary, "friendly", 3)
 
 
 def _missing_document(inv: InvoiceFacts, d: Details, today: date) -> _Step:
@@ -99,6 +101,13 @@ def _dispute(inv: InvoiceFacts, d: Details, today: date) -> _Step:
                  inv.primary, "neutral", 2,
                  review=["The client disputes this invoice. Read their reply before sending."],
                  prep=["Check the quote, scope and hours for this job."])
+
+
+def _payment_method_issue(inv: InvoiceFacts, d: Details, today: date) -> _Step:
+    return _Step("METH-1", "offer_other_method", "Offer another way to pay",
+                 "The client wants to pay, but their card, payment link or portal is not working.",
+                 inv.primary, "friendly", 3,
+                 prep=["Check that your payment link works, and have your bank details ready to send."])
 
 
 def _cash_flow(inv: InvoiceFacts, d: Details, today: date) -> _Step:
@@ -144,6 +153,7 @@ RULES = {
     Blocker.WRONG_CONTACT: _wrong_contact,
     Blocker.PENDING_APPROVAL: _pending_approval,
     Blocker.DISPUTE: _dispute,
+    Blocker.PAYMENT_METHOD_ISSUE: _payment_method_issue,
     Blocker.CASH_FLOW: _cash_flow,
     Blocker.PAYMENT_SCHEDULED: _payment_scheduled,
     Blocker.ALREADY_PAID: _already_paid,

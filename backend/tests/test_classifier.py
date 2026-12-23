@@ -40,6 +40,27 @@ def test_rule_matcher(text, expected):
     assert classify_with_rules(text, TODAY).blocker == expected
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("The invoice has the wrong PO number, and the hourly rate doesn't match what we approved.", "dispute"),
+    ("We need a PO number, and it is still waiting for approval from the CFO.", "missing_po"),
+    ("My card was declined, I'll try again tomorrow.", "payment_method_issue"),
+    ("Card got declined, and money is tight right now.", "payment_method_issue"),
+    ("Cash is tight, can I pay Friday?", "cash_flow"),
+    ("We need your tax form before we can add you to the payment system.", "missing_document"),
+])
+def test_two_reasons_follow_the_priority_in_ai_labels_md(text, expected):
+    assert classify_with_rules(text, TODAY).blocker == expected
+
+
+@pytest.mark.parametrize("text", [
+    "I can't get into the billing portal right now. Could you send me a payment link?",
+    "The payment link doesn't open.",
+    "Our transfer was rejected twice.",
+])
+def test_payment_method_issue(text):
+    assert classify_with_rules(text, TODAY).blocker == "payment_method_issue"
+
+
 def test_two_reasons_give_low_confidence():
     result = classify_with_rules("We need a PO number, and it is still waiting for approval from the CFO.", TODAY)
     assert result.confidence < 0.6
