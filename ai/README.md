@@ -44,4 +44,3 @@ If a reply gives two reasons, the label that comes first in this list wins.
 
 The training replies were written with AI help and then checked.
 
-Never commit an API key to this repo.
