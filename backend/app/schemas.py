@@ -49,6 +49,7 @@ class Details(BaseModel):
     disputed_amount: float | None = None
     requested_documents: list[str] = []
     payment_reference: str | None = None
+    failed_method: str | None = Field(default=None, description="card, payment link, payment portal or transfer")
 
 
 class Classification(BaseModel):

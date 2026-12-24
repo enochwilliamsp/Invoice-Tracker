@@ -2,6 +2,10 @@
 
 No AI, no database and no clock in here. The same input always gives the same decision, and every
 decision names the rule that made it, so the user can see why.
+
+After a reply, the next email goes back to the person who wrote it. It goes to someone else only when
+they sent us to someone else, or when an approval has been stuck too long. If that address comes from the
+invoice and not from the reply, the decision says so.
 """
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -49,16 +53,15 @@ def follow_up_date(start: date, wait_days: int) -> date:
 
 
 def _missing_po(inv: InvoiceFacts, d: Details, today: date) -> _Step:
-    billing = inv.accounts_payable or inv.primary
     if d.po_number:
         return _Step("PO-1", "reissue_with_po", "Reissue the invoice with the PO number",
-                     f"The client gave PO {d.po_number}, so the invoice can be corrected now.", billing, "friendly", 5,
+                     f"The client gave PO {d.po_number}, so the invoice can be corrected now.", inv.primary, "friendly", 5,
                      review=[f"The client says the PO on the invoice is wrong. Check that {d.po_number} is the new number."]
                      if d.po_is_wrong else [],
                      prep=[f"Add PO {d.po_number} to the invoice and attach the new copy."])
     if inv.po_number and not d.po_is_wrong:
         return _Step("PO-2", "resend_with_po", "Resend the invoice quoting the PO on file",
-                     f"We already hold PO {inv.po_number} for this job.", billing, "friendly", 5,
+                     f"We already hold PO {inv.po_number} for this job.", inv.primary, "friendly", 5,
                      prep=[f"Attach a copy of the invoice that shows PO {inv.po_number}."])
     return _Step("PO-3", "request_po", "Ask the client for a PO number",
                  "The client needs a PO number and we do not have the right one.", inv.primary, "friendly", 3)
@@ -79,18 +82,25 @@ def _wrong_contact(inv: InvoiceFacts, d: Details, today: date) -> _Step:
                      review=["This is a new email address. Check it before sending."],
                      prep=["Attach a copy of the invoice."])
     if inv.accounts_payable and inv.accounts_payable.email != inv.primary.email:
+        # Greet only someone the client named. The saved contact's name would come out of nowhere.
+        accounts = Recipient(role="accounts_payable", name=d.contact_name or "accounts team", email=inv.accounts_payable.email)
+        gave = f"named {d.contact_name} but gave no email address" if d.contact_name else "gave no email address"
         return _Step("CON-2", "send_to_accounts_payable", "Send the invoice to accounts payable",
-                     "The current contact does not handle payment and we have an accounts payable contact on file.",
-                     inv.accounts_payable, "friendly", 4, prep=["Attach a copy of the invoice."])
+                     "The current contact does not handle payment, and this invoice has an accounts payable address saved.",
+                     accounts, "friendly", 4,
+                     review=[f"The client {gave}. This one is the accounts payable address saved on the invoice, so check it."],
+                     prep=["Attach a copy of the invoice."])
     return _Step("CON-3", "request_contact", "Ask who handles payment",
-                 "The current contact does not handle payment and named nobody else.", inv.primary, "friendly", 3)
+                 "The current contact does not handle payment and gave no email address for someone who does.", inv.primary, "friendly", 3)
 
 
 def _pending_approval(inv: InvoiceFacts, d: Details, today: date) -> _Step:
     if inv.days_overdue >= LONG_OVERDUE_DAYS or inv.reminders_sent >= MANY_REMINDERS:
         return _Step("APP-2", "escalate_approval", "Escalate the stuck approval",
                      f"Approval is still pending at {inv.days_overdue} days overdue after {inv.reminders_sent} reminders.",
-                     inv.escalation or inv.primary, "firm", 3)
+                     inv.escalation or inv.primary, "firm", 3,
+                     review=["This goes to the senior contact saved on the invoice, not to the person who replied."]
+                     if inv.escalation else [])
     return _Step("APP-1", "nudge_approval", "Ask for an approval date",
                  "The invoice is waiting for sign-off, so a polite nudge is enough for now.", inv.primary, "neutral", 5)
 
@@ -137,7 +147,7 @@ def _already_paid(inv: InvoiceFacts, d: Details, today: date) -> _Step:
                      prep=[f"Look for {d.payment_reference} in your bank account. If it is there, mark the invoice as paid."])
     return _Step("PAID-2", "request_proof", "Ask for the payment reference",
                  "The client says they paid but gave no reference.",
-                 inv.accounts_payable or inv.primary, "friendly", 2,
+                 inv.primary, "friendly", 2,
                  prep=["Check your bank account first. If the money is there, mark the invoice as paid."])
 
 
@@ -179,6 +189,8 @@ def decide(inv: InvoiceFacts, classification: Classification | None, today: date
         step = _no_reply(inv)
     else:
         step = RULES[classification.blocker](inv, classification.details, today)
+        if classification.details.requested_documents and step.action != "send_documents":
+            step.prep.append("The client also asked for: " + ", ".join(classification.details.requested_documents) + ".")
         if classification.source != "user":
             if classification.confidence is not None and classification.confidence < LOW_CONFIDENCE \
                     and classification.blocker is not Blocker.UNCLEAR:
