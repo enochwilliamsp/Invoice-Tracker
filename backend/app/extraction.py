@@ -13,6 +13,21 @@ WEEKDAYS = {name.lower(): i for i, name in enumerate(calendar.day_name)}
 _MONTH = r"(" + "|".join(sorted(MONTHS, key=len, reverse=True)) + r")\.?"
 _EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 
+_NAME = r"([A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)"
+_NAMED_CONTACT = (
+    rf"\b(?i:email|contact|ask|message|call|try|speak (?:to|with)|talk to|reach out to|(?:forward|send) (?:this|it|that) to)\s+{_NAME}",
+    rf"\b{_NAME}\s+(?:now\s+)?(?:looks after|handles|takes care of|deals with|is responsible for)\b",
+)
+_NOT_A_NAME = {"i", "we", "he", "she", "they", "it", "this", "that", "who", "someone", "nobody", "our", "my", "your", "the", "me", "us",
+               "them", "him", "her", "accounts", "accounting", "finance", "billing", "payables", "procurement", "ap", "hr", "head", "please"}
+
+FAILED_METHODS = {
+    "card": r"\bcard\b",
+    "payment link": r"\b(payment|pay|checkout)? ?link\b",
+    "payment portal": r"\b(portal|checkout|payment page)\b",
+    "transfer": r"\b(transfer|wire)\b",
+}
+
 DOCUMENTS = {
     "corrected invoice": r"\bre-?issue\b|\b(corrected|revised|updated|amended) (copy|invoice|version)\b|\b(old|wrong|previous) (company|business|entity) name\b"
                          r"|\btax (listed|shown|itemi[sz]ed|broken out)\b",
@@ -80,7 +95,7 @@ def extract_details(text: str, today: date) -> Details:
     if found and found >= today:
         details.promised_date = found
 
-    if m := re.search(r"\b(?:PO|P\.O\.|purchase order)\s*(?:number|no\.?|#)?\s*(?:is|:|#)?\s*#?\s*([A-Z]{0,5}-?\d[\w-]*)", text, re.I):
+    if m := re.search(r"\b(PO-\d[\w-]*)", text, re.I) or re.search(r"\b(?:PO|P\.O\.|purchase order)\s*(?:number|no\.?|#)?\s*(?:is|:|#)?\s*#?\s*([A-Z]{0,5}-?\d[\w-]*)", text, re.I):
         details.po_number = m[1]
 
     details.po_is_wrong = bool(re.search(
@@ -96,10 +111,19 @@ def extract_details(text: str, today: date) -> Details:
             if name.lower() not in {"contact", "email", "please", "me", "us", "them", "accounts"}:
                 details.contact_name = name
 
+    if not details.contact_name:
+        # "Email Ama in accounts" or "Janet Hill looks after billing now"
+        names = [m[1] for pattern in _NAMED_CONTACT for m in re.finditer(pattern, text)]
+        details.contact_name = next((n for n in names if n.split()[0].lower() not in _NOT_A_NAME), None)
+
+    details.failed_method = next((name for name, p in FAILED_METHODS.items() if re.search(p, text, re.I)), None)
+
     details.requested_documents = [name for name, p in DOCUMENTS.items() if re.search(p, text, re.I)]
 
-    if m := re.search(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)", text):
-        details.disputed_amount = float(m[1].replace(",", ""))
+    # With several amounts we can't tell which one the client agrees with, so leave it to the user.
+    amounts = {float(a.replace(",", "")) for a in re.findall(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)", text)}
+    if len(amounts) == 1:
+        details.disputed_amount = amounts.pop()
 
     if m := re.search(r"\b(?:ref(?:erence)?|transaction|confirmation|trace|check|cheque)\s*(?:number|no\.?|id|#)?\s*(?:is|:|#)?\s*#?\s*([A-Z]*-?\d[\w-]{2,})", text, re.I):
         details.payment_reference = m[1]
