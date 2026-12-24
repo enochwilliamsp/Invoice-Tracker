@@ -2,7 +2,7 @@
 
 FastAPI and SQLite. It keeps three jobs apart:
 
-1. `app/classifier.py` labels the client's reply. It uses the fine-tuned model, or keyword rules if the model is missing or fails.
+1. `app/classifier.py` labels the client's reply. It uses the hosted AI model, or keyword rules if the model is missing or fails.
 2. `app/policy.py` picks the next step, recipient, tone and wait time with plain if-then rules. No AI is involved, and each decision names its rule.
 3. `app/drafts.py` writes an email the user edits and approves.
 
@@ -56,12 +56,20 @@ The model must return one of these labels:
 They are in the priority order from `ai/labels.md`. If a reply gives two reasons, the first one in this list wins. The keyword rules follow the same order.
 If that file changes, update `Blocker` in `app/schemas.py` to match.
 
-Connect it with environment variables, in one of two ways:
+Set the environment variable `ADAPTION_API_KEY` and the backend uses the model from `ai/backend-handoff.md`: `qwen4-35b-a3b`, hosted by Adaption. Nothing else is needed.
+To try it on your computer, set the key in the same terminal before you start the backend. Keep the key out of GitHub.
 
-- `AI_PROVIDER=json`: the backend sends `{"text": "..."}` to `AI_API_URL` and expects `{"label": "missing_po", "confidence": 0.93}`. `details` is optional.
-- `AI_PROVIDER=openai`: `AI_API_URL` is a full OpenAI-compatible chat completions URL and `AI_MODEL` is the model name. The answer can be the bare label or the JSON above.
+| Terminal | Command |
+| --- | --- |
+| Windows Command Prompt | `set ADAPTION_API_KEY=your-key` |
+| Windows PowerShell | `$env:ADAPTION_API_KEY="your-key"` |
+| Mac or Linux | `export ADAPTION_API_KEY=your-key` |
 
-`AI_API_KEY` is sent as a bearer token. `POST /api/classify` with `{"reply_text": "..."}` tests a reply without saving it.
+`GET /api/health` then shows `"classifier": "model"`, which means a key is set. To check that the model really answers, send `{"reply_text": "..."}` to `POST /api/classify` and look for `"source": "model"`. Nothing is saved.
+
+The text sent to the model is `app/prompt.txt`, a copy of `ai/prompt.txt`. If that file changes, copy it here again. A test fails when the two differ.
+To use a different model, set `AI_API_URL` and the other `AI_` settings in `.env.example`.
+
 If the model fails, takes too long or returns another label, the keyword rules answer and `fallback_reason` says why.
 
 The keyword rules are a safety net, not a strong classifier. When they miss, they usually answer `unclear`, which asks the user to pick.
@@ -104,7 +112,7 @@ Create a Web Service from the repository with these settings:
 | Build command | `pip install -r requirements.txt` |
 | Start command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 | Health check path | `/api/health` |
-| Environment | `PYTHON_VERSION` = `3.13.5` |
+| Environment | `PYTHON_VERSION` = `3.13.5`, and `ADAPTION_API_KEY` = the key from your AI teammate |
 
 On the free plan the service sleeps after 15 minutes without traffic, takes about a minute to wake, and [loses its SQLite file](https://render.com/docs/free) each time.
 The app reloads the demo data when it starts empty, so the demo still works, but changes are gone. Open `/api/health` a few minutes before presenting.

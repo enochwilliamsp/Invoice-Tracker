@@ -7,8 +7,8 @@ from app.main import app
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
-    monkeypatch.delenv("AI_API_URL", raising=False)
-    monkeypatch.delenv("AI_PROVIDER", raising=False)
+    for name in ("ADAPTION_API_KEY", "AI_API_URL", "AI_PROVIDER"):
+        monkeypatch.delenv(name, raising=False)
     with TestClient(app) as c:
         yield c
 

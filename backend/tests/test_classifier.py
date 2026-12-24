@@ -1,9 +1,11 @@
+import time
 from datetime import date
+from pathlib import Path
 
 import httpx
 import pytest
 
-from app import classifier
+from app import classifier, config
 from app.classifier import classify, classify_with_rules
 from app.extraction import extract_details, find_date
 from app.schemas import Blocker
@@ -108,7 +110,7 @@ def test_model_answer_is_used(monkeypatch):
     assert (result.blocker, result.source, result.confidence) == (Blocker.DISPUTE, "model", 0.93)
 
 
-@pytest.mark.parametrize("content", ["cash_flow", '{"label": "cash_flow"}', '```json\n{"label": "Cash flow"}\n```'])
+@pytest.mark.parametrize("content", ["cash_flow", " cash_flow.\n", '{"label": "cash_flow"}', '```json\n{"label": "Cash flow"}\n```'])
 def test_chat_model_answer(monkeypatch, content):
     fake_model(monkeypatch, {"choices": [{"message": {"content": content}}]}, provider="openai")
     assert classify("hello", TODAY).blocker == "cash_flow"
@@ -130,3 +132,48 @@ def test_falls_back_to_rules(monkeypatch, kwargs):
     result = classify("We need a PO number", TODAY)
     assert (result.blocker, result.source) == ("missing_po", "rules")
     assert result.fallback_reason
+
+
+def test_adaption_key_alone_sends_the_tested_request(monkeypatch):
+    for name in ("AI_API_URL", "AI_PROVIDER", "AI_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ADAPTION_API_KEY", "secret")
+    sent = {}
+
+    def post(url, **kwargs):
+        sent.update(url=url, **kwargs)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "dispute"}}]}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(classifier.httpx, "post", post)
+
+    assert classify("Too expensive {reply}", TODAY).blocker == "dispute"
+    assert sent["url"] == "https://api.prod.adaptionlabs.ai/api/v1/chat/completions"
+    assert sent["headers"] == {"Authorization": "Bearer secret"}
+    assert sent["timeout"] == 8
+    body = sent["json"]
+    message = body.pop("messages")
+    assert body == {"model": "qwen4-35b-a3b", "temperature": 0, "reasoning_effort": "none", "max_tokens": 300}
+    assert len(message) == 1 and message[0]["role"] == "user"
+    assert message[0]["content"].endswith("Client reply:\nToo expensive {reply}")
+
+
+def test_a_model_that_never_finishes_is_given_up_on(monkeypatch):
+    fake_model(monkeypatch, {"label": "dispute"})
+    monkeypatch.setenv("AI_TIMEOUT_SECONDS", "0.05")
+    monkeypatch.setattr(classifier, "_ask_model", lambda text: time.sleep(0.3))
+    result = classify("We need a PO number", TODAY)
+    assert (result.blocker, result.source) == ("missing_po", "rules")
+    assert "TimeoutError" in result.fallback_reason
+
+
+def test_adaption_key_is_not_sent_to_another_address(monkeypatch):
+    monkeypatch.setenv("ADAPTION_API_KEY", "secret")
+    monkeypatch.setenv("AI_API_URL", "https://model.example/classify")
+    monkeypatch.delenv("AI_API_KEY", raising=False)
+    assert config.ai_api_key() == ""
+
+
+def test_prompt_matches_the_ai_folder():
+    original = Path(__file__).parents[2] / "ai" / "prompt.txt"
+    if not original.exists():
+        pytest.skip("the ai folder is not here")
+    assert classifier.PROMPT == original.read_text(encoding="utf-8").strip()
