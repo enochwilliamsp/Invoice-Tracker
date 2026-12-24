@@ -25,8 +25,8 @@ def found(blocker, confidence=0.9, **details):
     ({}, None, "REM-1", "primary", "friendly"),
     ({"reminders_sent": 1}, None, "REM-2", "accounts_payable", "neutral"),
     ({"reminders_sent": 3}, None, "REM-3", "escalation", "firm"),
-    ({}, found("missing_po", po_number="77"), "PO-1", "accounts_payable", "friendly"),
-    ({"po_number": "55"}, found("missing_po"), "PO-2", "accounts_payable", "friendly"),
+    ({}, found("missing_po", po_number="77"), "PO-1", "primary", "friendly"),
+    ({"po_number": "55"}, found("missing_po"), "PO-2", "primary", "friendly"),
     ({}, found("missing_po"), "PO-3", "primary", "friendly"),
     ({}, found("missing_document"), "DOC-1", "primary", "friendly"),
     ({}, found("wrong_contact", contact_email="n@x.example"), "CON-1", "new_contact", "friendly"),
@@ -42,7 +42,7 @@ def found(blocker, confidence=0.9, **details):
     ({}, found("payment_scheduled", promised_date="2027-01-05"), "PAY-1", "primary", "friendly"),
     ({}, found("payment_scheduled"), "PAY-2", "primary", "neutral"),
     ({}, found("already_paid", payment_reference="A-1"), "PAID-1", "primary", "friendly"),
-    ({}, found("already_paid"), "PAID-2", "accounts_payable", "friendly"),
+    ({}, found("already_paid"), "PAID-2", "primary", "friendly"),
     ({}, found("unclear"), "UNC-1", "primary", "neutral"),
 ])
 def test_rules_and_drafts(inv, reply, rule, role, tone):

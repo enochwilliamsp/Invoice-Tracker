@@ -93,6 +93,16 @@ def test_details():
     assert extract_details("we need a PO number on this", TODAY).po_number is None
 
 
+@pytest.mark.parametrize("text, name", [
+    ("I don't handle payments, please email Ama in accounts.", "Ama"),
+    ("I've changed teams. Janet Hill looks after billing now.", "Janet Hill"),
+    ("Please contact Accounts Payable.", None),
+    ("Email our finance team. She handles it.", None),
+])
+def test_contact_name_without_an_email_address(text, name):
+    assert extract_details(text, TODAY).contact_name == name
+
+
 def fake_model(monkeypatch, response=None, error=None, provider="json"):
     monkeypatch.setenv("AI_API_URL", "https://model.example/classify")
     monkeypatch.setenv("AI_PROVIDER", provider)
