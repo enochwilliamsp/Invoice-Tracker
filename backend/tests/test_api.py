@@ -89,3 +89,77 @@ def test_errors_and_cors(client, ids):
     assert client.post(f"/api/invoices/{ids['INV-1038']}/analyze-reply", json={"reply_text": "  "}).status_code == 422
     r = client.get("/api/health", headers={"Origin": "https://app.vercel.app"})
     assert r.headers["access-control-allow-origin"] == "*"
+
+
+WRONG_CONTACT = "I'm not the one who handles payments, you'll want to email our accounts team."
+
+
+def test_draft_does_not_name_someone_the_client_did_not_mention(client, ids):
+    invoice_id = ids["INV-1040"]  # Victor Osei is saved as its accounts payable contact
+    sample = next(text for number, title, text in SAMPLE_REPLIES if title == "Wrong contact")
+    assert analyze(client, invoice_id, sample)["draft"]["body"].startswith("Hi Victor,")
+
+    result = analyze(client, invoice_id, WRONG_CONTACT)
+    draft = result["draft"]
+    assert "Victor" not in draft["body"] and "Victor" not in draft["recipient_name"]
+    assert draft["body"].startswith("Hi accounts team,")
+    assert draft["recipient_email"] == "payables@greenleaf.example"
+    assert "saved on the invoice" in result["decision"]["review_reasons"][0]
+
+
+def test_draft_uses_the_name_the_client_gave(client, ids):
+    text = "I don't handle payments, please email Ama in accounts."
+    assert analyze(client, ids["INV-1040"], text)["draft"]["body"].startswith("Hi Ama,")
+    assert "Could you give me Ama's email address?" in analyze(client, ids["INV-1041"], text)["draft"]["body"]
+
+
+def test_no_blocker_puts_another_saved_contact_in_the_email(client):
+    replies = {
+        "dispute": "The total is wrong", "missing_po": "We need a PO number", "missing_document": "Please resend the invoice",
+        "wrong_contact": WRONG_CONTACT, "pending_approval": "Still waiting for approval",
+        "payment_method_issue": "My card was declined", "cash_flow": "We need a payment plan",
+        "already_paid": "We already paid this", "payment_scheduled": "Payment is scheduled", "unclear": "ok",
+    }
+    for invoice in client.get("/api/invoices", params={"overdue_only": True}).json():
+        others = [c["name"].split()[-1] for c in (invoice["ap_contact"], invoice["escalation_contact"]) if c]
+        for blocker, text in replies.items():
+            result = analyze(client, invoice["id"], text)
+            assert result["analysis"]["classification"]["blocker"] == blocker
+            assert not [name for name in others if name != "Payable" and name in result["draft"]["body"]]
+
+
+@pytest.mark.parametrize("number, text, expected", [
+    ("INV-1036", "The total is higher than the $8,200 we agreed.", "You mentioned $8,200.00, and the invoice is for $9,850.00."),
+    ("INV-1038", "We need a PO number. It is PO-991.", "Thank you for sending PO-991."),
+    ("INV-1044", "We need your tax form first.", "- Tax form"),
+    ("INV-1041", "Still waiting for approval, should be signed by 2099-01-05.", "You mentioned January 5, 2099"),
+    ("INV-1046", "My card was declined.", "I'm sorry your card didn't go through."),
+    ("INV-1046", "The payment link won't load.", "I'm sorry the payment link didn't work."),
+    ("INV-1032", "Cash is tight, can I pay on 2099-01-05?", "You mentioned January 5, 2099. Can you pay the full $5,400.00 then"),
+    ("INV-1032", "Cash is tight.", "Would it help to split it into three payments"),
+    ("INV-1046", "We already paid this, reference CKB-55012.", "for reference CKB-55012"),
+    ("INV-1041", "Payment is scheduled for 2099-01-05.", "I've noted January 5, 2099"),
+])
+def test_drafts_use_what_the_client_wrote(client, ids, number, text, expected):
+    assert expected in analyze(client, ids[number], text)["draft"]["body"]
+
+
+def test_a_second_request_in_the_reply_is_not_lost(client, ids):
+    result = analyze(client, ids["INV-1038"], "We can't pay invoices without a PO. Also attach your W-9.")
+    assert result["decision"]["rule_id"] == "PO-3"
+    assert "The client also asked for: W-9 form." in result["decision"]["prep_steps"]
+
+
+def test_two_amounts_are_not_guessed_at(client, ids):
+    body = analyze(client, ids["INV-1036"], "Why is the total wrong? It says $4,500 but we said $3,800.")["draft"]["body"]
+    assert "You mentioned $" not in body
+
+
+def test_a_new_reply_carries_nothing_over_from_the_last_one(client, ids):
+    first = "The total is higher than the $8,200 we agreed, contact Victor Osei at victor@x.example, PO-991."
+    analyze(client, ids["INV-1036"], first)
+    again = analyze(client, ids["INV-1036"], "The total is wrong.")
+    client.post("/api/demo/reset")
+    fresh = analyze(client, ids["INV-1036"], "The total is wrong.")
+    assert again["draft"]["body"] == fresh["draft"]["body"]
+    assert again["draft"]["recipient_email"] == fresh["draft"]["recipient_email"]
