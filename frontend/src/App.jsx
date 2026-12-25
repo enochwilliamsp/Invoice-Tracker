@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
+import logo from "./logo.png";
 
 const FILTERS = {
   "All invoices": () => true,
@@ -80,6 +81,7 @@ export default function App() {
   const [busy, setBusy] = useState("");
   const [loadError, setLoadError] = useState("");
   const [slow, setSlow] = useState(false);
+  const [introDone, setIntroDone] = useState(false); // True once the opening logo animation has played
   const working = useRef(false);
 
   const visibleInvoices = useMemo(() => invoices.filter(item =>
@@ -221,14 +223,17 @@ export default function App() {
     setReply(options[(options.indexOf(reply) + 1) % options.length]);
   }
 
-  if (!selected) {
+  if (!selected || !introDone) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#0b1220] p-5 text-slate-100">
-        <div className="panel max-w-md p-6 text-center" role="status">
-          <div className="text-xl font-bold">Ledgerly</div>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0b1220] p-5 text-slate-100">
+        <div className="intro" onAnimationEnd={event => event.animationName === "intro-open" && setIntroDone(true)}>
+          <img src={logo} alt="" className="intro-logo h-20 w-20 sm:h-24 sm:w-24" />
+          <div className="intro-word brand text-5xl sm:text-6xl">Ledgerly</div>
+        </div>
+        <div className="mt-6 min-h-28 max-w-md text-center" role="status">
           {loadError
-            ? <><p className="mt-3 text-sm text-amber-200">{loadError}</p><button className="btn btn-primary mt-4" onClick={load}>Try again</button></>
-            : <p className="mt-3 text-sm muted">{slow ? "Still loading. The backend may be waking up, which can take about a minute." : "Loading invoices..."}</p>}
+            ? <><p className="text-sm text-amber-200">{loadError}</p><button className="btn btn-primary mt-4" onClick={load}>Try again</button></>
+            : introDone && <p className="text-sm muted">{slow ? "Still loading. The backend may be waking up, which can take about a minute." : "Loading invoices..."}</p>}
         </div>
       </div>
     );
@@ -242,10 +247,10 @@ export default function App() {
   const hasSample = samples.some(item => item.invoice_id === selected.id);
 
   return (
-    <div className="min-h-screen bg-[#0b1220] text-slate-100">
+    <div className="page-in min-h-screen bg-[#0b1220] text-slate-100">
       <div className="flex min-h-screen">
         <aside className="hidden w-64 shrink-0 border-r border-slate-800 bg-[#0e1828] p-6 md:block">
-          <div className="mb-10 flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-red-500 text-xl font-black">L</div><div><div className="text-xl font-bold">Ledgerly</div><div className="text-xs muted">Invoice follow-up</div></div></div>
+          <div className="mb-10 flex items-center gap-3"><img src={logo} alt="" className="h-11 w-11" /><div><div className="brand text-xl">Ledgerly</div><div className="text-xs muted">Invoice follow-up</div></div></div>
           <div className="mb-3 text-xs font-bold uppercase tracking-widest muted">Workspace</div>
           <div className="rounded-xl bg-red-500/10 px-4 py-3 font-semibold text-red-300">▦ &nbsp; Overview</div>
           <div className="mt-8 text-xs muted">Keep cash flow moving with thoughtful, timely follow-ups.</div>
@@ -254,7 +259,7 @@ export default function App() {
 
         <main className="min-w-0 flex-1 p-5 md:p-8">
           <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-            <div><div className="text-sm muted">Workspace / Overview</div><h1 className="mt-1 text-3xl font-bold">Invoice dashboard</h1><p className="mt-1 muted">Track overdue invoices and manage client follow-ups.</p></div>
+            <div><div className="mb-5 flex items-center gap-3 md:hidden"><img src={logo} alt="" className="h-10 w-10" /><div className="brand text-xl">Ledgerly</div></div><div className="text-sm muted">Workspace / Overview</div><h1 className="mt-1 text-3xl font-bold">Invoice dashboard</h1><p className="mt-1 muted">Track overdue invoices and manage client follow-ups.</p></div>
             <button className="btn btn-secondary" disabled={Boolean(busy)} onClick={resetDemo}>↻ Reset demo data</button>
           </header>
 
@@ -317,7 +322,7 @@ export default function App() {
               <div className="panel p-5"><h2 className="text-lg font-bold">Follow-up history</h2><div className="mt-3 space-y-3">{selected.history.length ? selected.history.map(entry => <div key={entry.id} className="border-l-2 border-slate-600 pl-3 text-sm"><div>{entry.title} <span className="text-xs muted">· {new Date(entry.created_at).toLocaleString()}</span></div>{entry.detail && <div className="mt-1 text-xs muted">{entry.detail}</div>}</div>) : <p className="text-sm muted">No follow-ups recorded for this invoice yet.</p>}</div></div>
             </div>
           </section>
-          <footer className="mt-8 text-center text-xs muted">Ledgerly demo · No real emails are sent.</footer>
+          <footer className="mt-8 flex flex-col items-center gap-2 text-center text-xs muted"><div className="flex items-center gap-2 text-slate-100"><img src={logo} alt="" className="h-8 w-8" /><span className="brand text-base">Ledgerly</span></div>Ledgerly demo · No real emails are sent.</footer>
           {outbox && <SendDialog {...outbox} busy={Boolean(busy)} onSend={sendEmail} onClose={() => setOutbox(null)} />}
         </main>
       </div>
