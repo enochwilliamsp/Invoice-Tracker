@@ -44,6 +44,16 @@ function detectedBy({ source, confidence }) {
   return `Detected by ${name}${confidence === null ? "" : `, ${Math.round(confidence * 100)}% confident`}`;
 }
 
+// One row of a dashboard tile: how much of the overdue money falls in this group.
+function Bar({ label, count, amount, total }) {
+  return (
+    <div>
+      <div className="flex justify-between gap-3 text-sm"><span>{label} <span className="muted">· {count}</span></span><span className="font-semibold">{money(amount)}</span></div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-700/60"><div className="h-full rounded-full bg-gradient-to-r from-sky-600 to-teal-300" style={{ width: `${total ? amount / total * 100 : 0}%` }} /></div>
+    </div>
+  );
+}
+
 // Shows the email the way the client would get it, then what happens once it is sent. Demo only: nothing leaves the app.
 function SendDialog({ email, sentUntil, busy, onSend, onClose }) {
   const box = useRef(null);
@@ -252,7 +262,7 @@ export default function App() {
         <aside className="hidden w-64 shrink-0 border-r border-slate-800 bg-[#0e1828] p-6 md:block">
           <div className="mb-10 flex items-center gap-3"><img src={logo} alt="" className="h-11 w-11" /><div><div className="brand text-xl">Ledgerly</div><div className="text-xs muted">Invoice follow-up</div></div></div>
           <div className="mb-3 text-xs font-bold uppercase tracking-widest muted">Workspace</div>
-          <div className="rounded-xl bg-red-500/10 px-4 py-3 font-semibold text-red-300">▦ &nbsp; Overview</div>
+          <div className="rounded-xl bg-teal-400/10 px-4 py-3 font-semibold text-teal-300">▦ &nbsp; Overview</div>
           <div className="mt-8 text-xs muted">Keep cash flow moving with thoughtful, timely follow-ups.</div>
           <div className="mt-8 rounded-xl border border-slate-700 p-4"><div className="text-sm font-semibold">Demo workspace</div><p className="mt-1 text-xs muted">Sample records only. No real clients or payments.</p></div>
         </aside>
@@ -263,26 +273,33 @@ export default function App() {
             <button className="btn btn-secondary" disabled={Boolean(busy)} onClick={resetDemo}>↻ Reset demo data</button>
           </header>
 
-          <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="panel p-5"><div className="text-sm muted">Total overdue</div><div className="mt-2 text-3xl font-bold">{money(dashboard.total_overdue_amount)}</div><div className="mt-2 text-xs muted">Across overdue invoices</div></div>
-            <div className="panel p-5"><div className="text-sm muted">Overdue invoices</div><div className="mt-2 text-3xl font-bold">{dashboard.overdue_count}</div><div className="mt-2 text-xs muted">{dashboard.needs_action_count} need action · {dashboard.waiting_count} waiting</div></div>
-            <div className="panel p-5"><div className="text-sm muted">Average days late</div><div className="mt-2 text-3xl font-bold">{Math.round(dashboard.average_days_overdue)}</div><div className="mt-2 text-xs muted">For overdue invoices</div></div>
-            <div className="panel p-5"><div className="text-sm muted">Paid</div><div className="mt-2 text-3xl font-bold">{money(dashboard.paid_amount)}</div><div className="mt-2 text-xs muted">{dashboard.paid_count} {dashboard.paid_count === 1 ? "invoice" : "invoices"}</div></div>
-          </section>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <section className="panel hero p-6">
+              <div className="text-sm muted">Total overdue</div>
+              <div className="mt-1 text-4xl font-bold sm:text-5xl">{money(dashboard.total_overdue_amount)}</div>
+              <h2 className="mt-6 text-sm font-bold">How late it is</h2>
+              <div className="mt-3 space-y-3">{dashboard.aging.map(item => <Bar key={item.label} {...item} total={dashboard.total_overdue_amount} />)}</div>
+            </section>
 
-          <section className="grid gap-6 xl:grid-cols-[1.05fr_1.4fr]">
-            <div className="panel overflow-hidden">
+            <section className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <div className="panel p-5"><div className="text-sm muted">Overdue invoices</div><div className="mt-2 text-3xl font-bold">{dashboard.overdue_count}</div><div className="mt-2 text-xs muted">{dashboard.needs_action_count} need action · {dashboard.waiting_count} waiting</div></div>
+              <div className="panel p-5"><div className="text-sm muted">Average days late</div><div className="mt-2 text-3xl font-bold">{Math.round(dashboard.average_days_overdue)}</div><div className="mt-2 text-xs muted">For overdue invoices</div></div>
+              <div className="panel col-span-2 p-5 sm:col-span-1"><div className="text-sm muted">Paid</div><div className="mt-2 text-3xl font-bold">{money(dashboard.paid_amount)}</div><div className="mt-2 text-xs muted">{dashboard.paid_count} {dashboard.paid_count === 1 ? "invoice" : "invoices"}</div></div>
+              <div className="panel col-span-2 p-5 sm:col-span-3"><h2 className="text-sm font-bold">Why invoices are stuck</h2><div className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">{dashboard.by_blocker.map(item => <Bar key={item.label} {...item} total={dashboard.total_overdue_amount} />)}</div></div>
+            </section>
+
+            <section className="panel relative overflow-hidden xl:min-h-[36rem]"><div className="flex flex-col xl:absolute xl:inset-0">
               <div className="border-b border-slate-700 p-5"><h2 className="text-lg font-bold">Invoices</h2><div className="mt-4 flex flex-wrap gap-2"><input className="field min-w-0 flex-1" placeholder="Search client or invoice..." value={search} onChange={e => setSearch(e.target.value)} /><select className="field w-auto" value={filter} onChange={e => setFilter(e.target.value)}>{Object.keys(FILTERS).map(name => <option key={name}>{name}</option>)}</select></div></div>
-              <div className="divide-y divide-slate-800">
-                {visibleInvoices.map(invoice => <button key={invoice.id} disabled={Boolean(busy)} onClick={() => chooseInvoice(invoice)} className={`w-full p-5 text-left transition hover:bg-slate-800/60 ${selected.id === invoice.id ? "bg-red-500/5 border-l-2 border-red-400" : ""}`}>
+              <div className="divide-y divide-slate-800 xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+                {visibleInvoices.map(invoice => <button key={invoice.id} disabled={Boolean(busy)} onClick={() => chooseInvoice(invoice)} className={`w-full p-5 text-left transition hover:bg-slate-800/60 ${selected.id === invoice.id ? "bg-teal-400/5 border-l-2 border-teal-400" : ""}`}>
                   <div className="flex items-start justify-between gap-3"><div><div className="font-semibold">{invoice.client_name}</div><div className="mt-1 text-xs muted">{invoice.number} · Due {day(invoice.due_date)}</div>{invoice.current_blocker && <div className="mt-1 text-xs text-slate-300">{blockerName(invoice.current_blocker)}</div>}</div><div className="text-right"><div className="font-bold">{money(invoice.amount)}</div><div className={`mt-1 text-xs ${statusOf(invoice).color}`}>{statusOf(invoice).label}</div>{invoice.follow_up_state === "waiting" && <div className="mt-1 text-xs muted">Waiting until {day(invoice.next_follow_up_on)}</div>}</div></div>
                 </button>)}
                 {visibleInvoices.length === 0 && <div className="p-6 text-sm muted">No invoices match your search.</div>}
               </div>
-            </div>
+            </div></section>
 
-            <div className="space-y-6">
-              <div className="panel p-5">
+            <section className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <div className="panel col-span-2 p-5 sm:col-span-3">
                 <div className="flex flex-wrap items-center justify-between gap-2"><div><div className="text-xs uppercase tracking-widest muted">Selected invoice</div><h2 className="mt-1 text-xl font-bold">{selected.client_name}</h2><div className="text-sm muted">{selected.number} · {money(selected.amount)}</div></div><div className="flex items-center gap-2"><span className={`rounded-full bg-slate-500/10 px-3 py-1 text-xs ${statusOf(selected).color}`}>{statusOf(selected).label}</span>{!paid && <button className="btn btn-secondary text-xs" disabled={Boolean(busy)} onClick={markPaid}>Mark as paid</button>}</div></div>
                 <label htmlFor="reply" className="mt-5 mb-2 block text-sm font-semibold">Client reply</label>
                 <textarea id="reply" className="field min-h-24 resize-y" value={reply} disabled={paid || Boolean(busy)} onChange={e => setReply(e.target.value)} placeholder={paid ? "This invoice is paid." : "Paste the client's reply here..."} />
@@ -291,37 +308,35 @@ export default function App() {
                   <button className="btn btn-secondary" disabled={Boolean(busy)} onClick={writeReminder}>No reply? Write a reminder</button>
                   {hasSample && <button className="btn btn-secondary" disabled={Boolean(busy)} onClick={fillSample}>Use a sample reply</button>}
                 </div>}
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl bg-[#0b1423] p-4"><label htmlFor="blocker" className="text-xs muted">Detected blocker</label>
-                    {canCorrect
-                      ? <><select id="blocker" className="field mt-1 font-semibold" value={analysis.classification.blocker} disabled={Boolean(busy)} onChange={e => changeBlocker(e.target.value)}>{blockers.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select><div className="mt-2 text-xs muted">{detectedBy(analysis.classification)}. Wrong? Pick another.</div></>
-                      : <div className="mt-1 font-semibold">{selected.current_blocker ? blockerName(selected.current_blocker) : "No client reply yet"}</div>}
-                  </div>
-                  <div className="rounded-xl bg-[#0b1423] p-4"><div className="text-xs muted">Recommended next step</div><div className="mt-1 font-semibold">{step?.action_label || "Not chosen yet"}</div>{step && <div className="mt-2 text-xs muted">{step.explanation}</div>}</div>
-                  <div className="rounded-xl bg-[#0b1423] p-4"><div className="text-xs muted">Suggested tone</div><div className="mt-1 font-semibold capitalize">{step?.tone || "–"}</div></div>
-                  <div className="rounded-xl bg-[#0b1423] p-4"><div className="text-xs muted">Wait window</div><div className="mt-1 font-semibold">{step ? `${step.wait_days} ${step.wait_days === 1 ? "day" : "days"}` : "–"}</div>{(step?.follow_up_on || selected.follow_up_state === "waiting") && <div className="mt-2 text-xs muted">Follow up on {day(step?.follow_up_on || selected.next_follow_up_on)}</div>}</div>
-                </div>
               </div>
-
-              <div className="panel p-5">
-                <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-bold">Email reminder</h2><span className="text-xs muted">Review before sending</span></div>
-                {draft ? <>
-                  {draft.decision.review_reasons.length > 0 && <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"><div className="font-semibold">Check first</div><ul className="mt-1 list-disc pl-5">{draft.decision.review_reasons.map(text => <li key={text}>{text}</li>)}</ul></div>}
-                  {draft.decision.prep_steps.length > 0 && <div className="mt-4 rounded-lg border border-slate-700 bg-[#0b1423] p-3 text-sm"><div className="font-semibold">Before you send it</div><ul className="mt-1 list-disc pl-5">{draft.decision.prep_steps.map(text => <li key={text}>{text}</li>)}</ul></div>}
-                  <label htmlFor="to" className="mb-2 mt-4 block text-sm font-semibold">Recipient email</label>
-                  <input id="to" className="field" type="email" value={email.recipient_email} disabled={Boolean(busy)} onChange={e => setEmail({ ...email, recipient_email: e.target.value })} placeholder="client@example.com" />
-                  <label htmlFor="subject" className="mb-2 mt-4 block text-sm font-semibold">Subject</label>
-                  <input id="subject" className="field" value={email.subject} disabled={Boolean(busy)} onChange={e => setEmail({ ...email, subject: e.target.value })} />
-                  <label htmlFor="message" className="mb-2 mt-4 block text-sm font-semibold">Message</label>
-                  <textarea id="message" className="field min-h-72 resize-y" value={email.body} disabled={Boolean(busy)} onChange={e => setEmail({ ...email, body: e.target.value })} placeholder="Your reminder message..." />
-                  <div className="mt-4 flex flex-wrap gap-2"><button className="btn btn-primary" disabled={Boolean(busy)} onClick={reviewEmail}>Send email</button><button className="btn btn-secondary" disabled={Boolean(busy) || !edited} onClick={saveDraft}>Save changes</button></div>
-                </> : <p className="mt-3 text-sm muted">{paid ? "This invoice is paid, so there is nothing to send." : "No draft yet. Analyse a client reply or write a reminder to create one."}</p>}
-                {notice && <div className={`mt-4 rounded-lg border p-3 text-sm ${notice.error ? "border-red-500/40 bg-red-500/10 text-red-200" : "border-amber-500/30 bg-amber-500/10 text-amber-200"}`} role="status">{notice.text}</div>}
+              <div className="panel col-span-2 p-5"><label htmlFor="blocker" className="text-xs muted">Detected blocker</label>
+                {canCorrect
+                  ? <><select id="blocker" className="field mt-1 font-semibold" value={analysis.classification.blocker} disabled={Boolean(busy)} onChange={e => changeBlocker(e.target.value)}>{blockers.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select><div className="mt-2 text-xs muted">{detectedBy(analysis.classification)}. Wrong? Pick another.</div></>
+                  : <div className="mt-1 font-semibold">{selected.current_blocker ? blockerName(selected.current_blocker) : "No client reply yet"}</div>}
               </div>
+              <div className="panel p-5"><div className="text-xs muted">Suggested tone</div><div className="mt-1 font-semibold capitalize">{step?.tone || "–"}</div></div>
+              <div className="panel p-5"><div className="text-xs muted">Wait window</div><div className="mt-1 font-semibold">{step ? `${step.wait_days} ${step.wait_days === 1 ? "day" : "days"}` : "–"}</div>{(step?.follow_up_on || selected.follow_up_state === "waiting") && <div className="mt-2 text-xs muted">Follow up on {day(step?.follow_up_on || selected.next_follow_up_on)}</div>}</div>
+              <div className="panel col-span-2 p-5"><div className="text-xs muted">Recommended next step</div><div className="mt-1 font-semibold">{step?.action_label || "Not chosen yet"}</div>{step && <div className="mt-2 text-xs muted">{step.explanation}</div>}</div>
+            </section>
 
-              <div className="panel p-5"><h2 className="text-lg font-bold">Follow-up history</h2><div className="mt-3 space-y-3">{selected.history.length ? selected.history.map(entry => <div key={entry.id} className="border-l-2 border-slate-600 pl-3 text-sm"><div>{entry.title} <span className="text-xs muted">· {new Date(entry.created_at).toLocaleString()}</span></div>{entry.detail && <div className="mt-1 text-xs muted">{entry.detail}</div>}</div>) : <p className="text-sm muted">No follow-ups recorded for this invoice yet.</p>}</div></div>
-            </div>
-          </section>
+            <section className="panel p-5 xl:order-last">
+              <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-bold">Email reminder</h2><span className="text-xs muted">Review before sending</span></div>
+              {draft ? <>
+                {draft.decision.review_reasons.length > 0 && <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"><div className="font-semibold">Check first</div><ul className="mt-1 list-disc pl-5">{draft.decision.review_reasons.map(text => <li key={text}>{text}</li>)}</ul></div>}
+                {draft.decision.prep_steps.length > 0 && <div className="mt-4 rounded-lg border border-slate-700 bg-[#0b1423] p-3 text-sm"><div className="font-semibold">Before you send it</div><ul className="mt-1 list-disc pl-5">{draft.decision.prep_steps.map(text => <li key={text}>{text}</li>)}</ul></div>}
+                <label htmlFor="to" className="mb-2 mt-4 block text-sm font-semibold">Recipient email</label>
+                <input id="to" className="field" type="email" value={email.recipient_email} disabled={Boolean(busy)} onChange={e => setEmail({ ...email, recipient_email: e.target.value })} placeholder="client@example.com" />
+                <label htmlFor="subject" className="mb-2 mt-4 block text-sm font-semibold">Subject</label>
+                <input id="subject" className="field" value={email.subject} disabled={Boolean(busy)} onChange={e => setEmail({ ...email, subject: e.target.value })} />
+                <label htmlFor="message" className="mb-2 mt-4 block text-sm font-semibold">Message</label>
+                <textarea id="message" className="field min-h-72 resize-y" value={email.body} disabled={Boolean(busy)} onChange={e => setEmail({ ...email, body: e.target.value })} placeholder="Your reminder message..." />
+                <div className="mt-4 flex flex-wrap gap-2"><button className="btn btn-primary" disabled={Boolean(busy)} onClick={reviewEmail}>Send email</button><button className="btn btn-secondary" disabled={Boolean(busy) || !edited} onClick={saveDraft}>Save changes</button></div>
+              </> : <p className="mt-3 text-sm muted">{paid ? "This invoice is paid, so there is nothing to send." : "No draft yet. Analyse a client reply or write a reminder to create one."}</p>}
+              {notice && <div className={`mt-4 rounded-lg border p-3 text-sm ${notice.error ? "border-red-500/40 bg-red-500/10 text-red-200" : "border-amber-500/30 bg-amber-500/10 text-amber-200"}`} role="status">{notice.text}</div>}
+            </section>
+
+            <section className="panel p-5"><h2 className="text-lg font-bold">Follow-up history</h2><div className="mt-3 space-y-3">{selected.history.length ? selected.history.map(entry => <div key={entry.id} className="border-l-2 border-slate-600 pl-3 text-sm"><div>{entry.title} <span className="text-xs muted">· {new Date(entry.created_at).toLocaleString()}</span></div>{entry.detail && <div className="mt-1 text-xs muted">{entry.detail}</div>}</div>) : <p className="text-sm muted">No follow-ups recorded for this invoice yet.</p>}</div></section>
+          </div>
           <footer className="mt-8 flex flex-col items-center gap-2 text-center text-xs muted"><div className="flex items-center gap-2 text-slate-100"><img src={logo} alt="" className="h-8 w-8" /><span className="brand text-base">Ledgerly</span></div>Ledgerly demo · No real emails are sent.</footer>
           {outbox && <SendDialog {...outbox} busy={Boolean(busy)} onSend={sendEmail} onClose={() => setOutbox(null)} />}
         </main>
